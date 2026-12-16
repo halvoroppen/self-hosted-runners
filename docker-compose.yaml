@@ -1,0 +1,17 @@
+services:
+  github-runner:
+    image: ghcr.io/actions/actions-runner:latest
+    restart: always
+    env_file: .env
+    entrypoint: ["/bin/bash", "/entrypoint.sh"]
+    group_add:
+      - "${DOCKER_GID}"
+    volumes:
+      - ./entrypoint.sh:/entrypoint.sh:ro
+      - /var/run/docker.sock:/var/run/docker.sock
+    deploy:
+      replicas: 3
+      resources:
+        limits:
+          cpus: "2.0"
+          memory: 2G

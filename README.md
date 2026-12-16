@@ -1,0 +1,70 @@
+# GitHub self-hosted runners
+
+This Compose project runs ephemeral GitHub Actions runners for one repository. Each runner accepts one job, exits, and is restarted by Docker Compose so it can register for another job. The Compose service is named `github-runner`.
+
+The current runner configuration labels runners `self-hosted`, `linux`, and `x64`; use an x86-64 Ubuntu host unless you update the architecture label and verify the runner image for your host.
+
+## Requirements
+
+- An Ubuntu server with Docker Engine and the Docker Compose v2 plugin installed.
+- Outbound HTTPS access to GitHub.
+- A GitHub personal access token (PAT) that can manage runners for the target repository.
+
+For a fine-grained PAT, grant **Repository permissions → Administration: Read and write** and limit access to the target repository. Keep the token secret.
+
+## Configure
+
+1. Copy `.env.example` to `.env` if you do not already have a `.env` file:
+
+   ```sh
+   cp .env.example .env
+   chmod 600 .env
+   ```
+
+2. Set `REPO_OWNER`, `REPO_NAME`, and `GITHUB_PAT` in `.env`.
+
+3. Set `DOCKER_GID` to the numeric group ID that owns the Docker socket on the Ubuntu host:
+
+   ```sh
+   stat -c '%g' /var/run/docker.sock
+   ```
+
+   Put the resulting number in `.env`. Do not assume it is `999`; it depends on the host. The runner image runs as a non-root user. `group_add` gives that user membership in the socket's group, allowing Docker CLI commands inside jobs to use the host Docker daemon.
+
+   If your workflows do not need Docker, remove the Docker socket volume and `group_add` from `docker-compose.yaml` instead.
+
+## Start runners
+
+From this directory, pull the runner image and start three runner containers:
+
+```sh
+docker compose pull
+docker compose up -d --scale github-runner=3
+```
+
+Check status and follow logs:
+
+```sh
+docker compose ps
+docker compose logs -f github-runner
+```
+
+To change the number of runners, repeat `docker compose up` with a different `--scale` value, for example:
+
+```sh
+docker compose up -d --scale github-runner=1
+```
+
+To stop and remove the containers:
+
+```sh
+docker compose down
+```
+
+If a runner was stopped before it completed a job, check **Repository Settings → Actions → Runners** for an offline runner entry and remove it if necessary.
+
+## Security
+
+The Docker socket mount gives jobs access to the Ubuntu host's Docker daemon. A workflow with that access can gain control of the host; Docker group access is effectively root-equivalent. Only use this setup for repositories and workflows you trust. Do not expose these runners to untrusted pull requests or other untrusted code.
+
+The PAT in `.env` is a long-lived credential. Do not commit `.env` or print its contents in logs. The included `.gitignore` excludes it from Git.
