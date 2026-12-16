@@ -49,6 +49,23 @@ docker compose ps
 docker compose logs -f github-runner
 ```
 
+## Check CPU and memory
+
+Check the Ubuntu host's available CPU cores and memory:
+
+```sh
+nproc
+free -h
+```
+
+View live CPU and memory usage for each runner container:
+
+```sh
+docker stats
+```
+
+Press `Ctrl-C` to exit. For a one-time snapshot, use `docker stats --no-stream`. The Compose configuration sets a limit of 2 CPUs and 2 GiB of memory per runner, so three runners can use up to 6 CPUs and 6 GiB in total. Leave additional capacity for Ubuntu and Docker.
+
 To change the number of runners, repeat `docker compose up` with a different `--scale` value, for example:
 
 ```sh
