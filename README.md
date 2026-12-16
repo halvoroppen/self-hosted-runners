@@ -10,8 +10,6 @@ The current runner configuration labels runners `self-hosted`, `linux`, and `x64
 - Outbound HTTPS access to GitHub.
 - A GitHub personal access token (PAT) that can manage runners for the target repository.
 
-For a fine-grained PAT, grant **Repository permissions → Administration: Read and write** and limit access to the target repository. Keep the token secret.
-
 ## Configure
 
 1. Copy `.env.example` to `.env` if you do not already have a `.env` file:
@@ -21,9 +19,18 @@ For a fine-grained PAT, grant **Repository permissions → Administration: Read 
    chmod 600 .env
    ```
 
-2. Set `REPO_OWNER`, `REPO_NAME`, and `GITHUB_PAT` in `.env`.
+2. Create a fine-grained PAT from [GitHub's token settings](https://github.com/settings/personal-access-tokens/new):
 
-3. Set `DOCKER_GID` to the numeric group ID that owns the Docker socket on the Ubuntu host:
+   - Choose the account that owns the repository as the resource owner.
+   - Select **Only select repositories**, then choose the target repository.
+   - Under **Repository permissions**, set **Administration** to **Read and write**.
+   - Set an expiration that fits your rotation policy, then generate and copy the token.
+
+   This PAT is used to request a fresh, short-lived runner registration token each time a container starts. Do not put a runner registration token in `.env`.
+
+3. Set `REPO_OWNER`, `REPO_NAME`, and `GITHUB_PAT` in `.env`. Keep the PAT private and do not commit `.env`.
+
+4. Set `DOCKER_GID` to the numeric group ID that owns the Docker socket on the Ubuntu host:
 
    ```sh
    stat -c '%g' /var/run/docker.sock
