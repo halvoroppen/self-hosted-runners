@@ -1,6 +1,8 @@
 # GitHub self-hosted runners
 
-This Compose project runs ephemeral GitHub Actions runners for one repository. Each runner accepts one job, exits, and is restarted by Docker Compose so it can register for another job. The Compose service is named `github-runner`.
+This Compose project runs ephemeral GitHub Actions runners for one repository. Each runner accepts one job, exits, and is restarted by Docker Compose so it can register for another job. GitHub deregisters an ephemeral runner after its job; the entrypoint clears the local registration marker before the container restarts. The Compose service is named `github-runner`.
+
+The container itself is restarted in place, not replaced. Its filesystem and runner work directory persist between jobs, so this setup does not provide a fresh container environment for every job.
 
 The current runner configuration labels runners `self-hosted`, `linux`, and `x64`; use an x86-64 Ubuntu host unless you update the architecture label and verify the runner image for your host.
 
@@ -85,7 +87,7 @@ To stop and remove the containers:
 docker compose down
 ```
 
-If a runner was stopped before it completed a job, check **Repository Settings → Actions → Runners** for an offline runner entry and remove it if necessary.
+GitHub automatically deregisters an ephemeral runner after it completes a job. If a runner stops before completing a job, GitHub may retain it as offline; check **Repository Settings → Actions → Runners** and remove a stale entry if needed. GitHub also automatically removes an ephemeral runner that has not connected for more than one day.
 
 ## Security
 

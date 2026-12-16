@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 set -e
 
+# Compose restarts this container in place; clear the local marker so it can register again.
+trap 'rm -f .runner' EXIT
+
 # Fetch a fresh single-use registration token from GitHub
 REG_TOKEN=$(curl -sX POST \
   -H "Accept: application/vnd.github+json" \
@@ -23,5 +26,5 @@ fi
   --unattended \
   --replace
 
-# Execute one job, then exit so Docker Compose replaces the container
+# Execute one job; GitHub deregisters this ephemeral runner when the job finishes.
 ./run.sh
