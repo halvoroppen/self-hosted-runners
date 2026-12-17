@@ -4,7 +4,7 @@ This Compose project runs ephemeral GitHub Actions runners for one repository. E
 
 The container itself is restarted in place, not replaced. Its filesystem and runner work directory persist between jobs, so this setup does not provide a fresh container environment for every job.
 
-The current runner configuration labels runners `self-hosted`, `linux`, and `x64`; use an x86-64 Ubuntu host unless you update the architecture label and verify the runner image for your host.
+Runners have the labels `self-hosted`, `linux`, and `x64` by default, and are named `ubuntu-<container-hostname>`. Use an x86-64 Ubuntu host unless you update the architecture label and verify the runner image for your host.
 
 ## Requirements
 
@@ -41,6 +41,19 @@ The current runner configuration labels runners `self-hosted`, `linux`, and `x64
    Put the resulting number in `.env`. Do not assume it is `999`; it depends on the host. The runner image runs as a non-root user. `group_add` gives that user membership in the socket's group, allowing Docker CLI commands inside jobs to use the host Docker daemon.
 
    If your workflows do not need Docker, remove the Docker socket volume and `group_add` from `docker-compose.yaml` instead.
+
+5. Optionally customize runner labels and names in `.env`:
+
+   ```dotenv
+   RUNNER_LABELS=docker,ci
+   RUNNER_NAME_PREFIX=build
+   ```
+
+   `RUNNER_LABELS` is a comma-separated list appended to the default labels. `RUNNER_NAME_PREFIX` is prepended to each container's hostname, keeping names unique when several runners run at once. For example, to target the `docker` label in a workflow:
+
+   ```yaml
+   runs-on: [self-hosted, linux, x64, docker]
+   ```
 
 ## Start runners
 
